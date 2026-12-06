@@ -11,24 +11,30 @@ running Python interpreter supports.
 Usage
 -----
 
+To rank candidate wheels, parse the tags from each filename and pass them to
+:func:`create_compatible_tags_selector`. Use :func:`sys_tags` to get the
+supported tags for the running interpreter, in preference order. The example
+below uses a fixed list so the result does not depend on the platform on
+which it is run.
+
 .. doctest::
 
-    >>> from packaging.tags import Tag, sys_tags
-    >>> import sys
-    >>> looking_for = Tag("py{major}".format(major=sys.version_info.major), "none", "any")
-    >>> supported_tags = list(sys_tags())
-    >>> looking_for in supported_tags
-    True
-    >>> really_old = Tag("py1", "none", "any")
-    >>> wheels = {really_old, looking_for}
-    >>> best_wheel = None
-    >>> for supported_tag in supported_tags:
-    ...     for wheel_tag in wheels:
-    ...         if supported_tag == wheel_tag:
-    ...             best_wheel = wheel_tag
-    ...             break
-    >>> best_wheel == looking_for
-    True
+    >>> from packaging.tags import Tag, create_compatible_tags_selector
+    >>> from packaging.utils import parse_wheel_filename
+    >>> selector = create_compatible_tags_selector([
+    ...     Tag("cp312", "cp312", "manylinux_2_17_x86_64"),
+    ...     Tag("py3", "none", "any"),
+    ... ])
+    >>> filenames = [
+    ...     "demo-1.0-py2.py3-none-any.whl",
+    ...     "demo-1.0-cp312-cp312-win_amd64.whl",
+    ...     "demo-1.0-cp312-cp312-manylinux_2_17_x86_64.whl",
+    ... ]
+    >>> candidates = [(name, parse_wheel_filename(name)[-1]) for name in filenames]
+    >>> for name in selector(candidates):
+    ...     print(name)
+    demo-1.0-cp312-cp312-manylinux_2_17_x86_64.whl
+    demo-1.0-py2.py3-none-any.whl
 
 Reference
 ---------
